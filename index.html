@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hydra Hub — Store & Wallet Demo</title>
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  body { margin: 0; background: #0b0e14; color: #e2e8f0; }
+  .wrap { max-width: 1120px; margin: auto; padding: 24px 18px 60px; }
+  .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+  .brand { font-size: 22px; font-weight: 800; color: #38bdf8; }
+  .nav { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .chip { color: #cbd5e1; font-size: 12px; padding: 6px 12px; border-radius: 8px; background: #141923; border: 1px solid #253047; }
+  .chip.on { border-color: #22c55e; color: #4ade80; }
+  .flash-bar { background: linear-gradient(90deg, #7c2d12, #9a3412); border: 1px solid #fb923c; color: #ffedd5; padding: 10px 16px; border-radius: 10px; margin-bottom: 14px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .status-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: #141923; border: 1px solid #253047; border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; font-size: 13px; }
+  .tab-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .tab-btn { background: #141923; border: 1px solid #253047; color: #cbd5e1; padding: 10px 15px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .tab-btn:hover { border-color: #38bdf8; color: #fff; }
+  .tab-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .box { background: #141923; border: 1px solid #253047; border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+  .card { background: #0f141e; border: 1px solid #253047; border-radius: 10px; padding: 16px; }
+  .price { font-size: 24px; font-weight: 800; color: #38bdf8; margin: 8px 0 12px; }
+  .strike { font-size: 14px; color: #94a3b8; text-decoration: line-through; font-weight: 600; }
+  label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 5px; }
+  input, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #0b0e14; color: #fff; }
+  button { padding: 10px 14px; border: none; border-radius: 8px; background: #0284c7; color: #fff; font-weight: 700; cursor: pointer; }
+  button:hover { background: #0369a1; }
+  button.green { background: #16a34a; }
+  button.green:hover { background: #15803d; }
+  button.amber { background: #d97706; }
+  button.amber:hover { background: #b45309; }
+  button.red { background: #dc2626; }
+  button.red:hover { background: #b91c1c; }
+  button.copy-btn { background: #1e293b; border: 1px solid #334155; padding: 6px 10px; font-size: 12px; }
+  button.copy-btn:hover { border-color: #38bdf8; background: #0f172a; }
+  .mono { font-family: Consolas, monospace; font-size: 12px; word-break: break-all; background: #090d16; padding: 12px; border-radius: 8px; border: 1px solid #1e293b; margin-top: 12px; white-space: pre-wrap; }
+  .pill { display: inline-block; padding: 4px 10px; border-radius: 99px; background: #14532d; color: #4ade80; font-weight: 700; font-size: 13px; }
+  .ref-box { background: #0f141e; border: 1px solid #253047; border-radius: 10px; padding: 14px; margin-top: 12px; font-size: 13px; line-height: 1.7; }
+  .qr-card { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; background: #0f141e; border: 1px solid #253047; border-radius: 12px; padding: 14px; margin-top: 12px; }
+  .qr-card img { width: 190px; max-width: 100%; height: auto; border-radius: 10px; background: #fff; display: block; }
+  .qr-meta { flex: 1; min-width: 240px; font-size: 14px; line-height: 1.8; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+  th, td { text-align: left; padding: 10px; border-bottom: 1px solid #253047; }
+  th { color: #94a3b8; background: #0f141e; }
+  .key-code { font-family: Consolas, monospace; color: #38bdf8; font-weight: 700; word-break: break-all; }
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+  .st-approved { background: #14532d; color: #4ade80; }
+  .st-await { background: #78350f; color: #fcd34d; }
+  .st-pending { background: #1e293b; color: #cbd5e1; }
+  .chat-grid { display: grid; grid-template-columns: 280px 1fr; gap: 14px; margin-top: 12px; }
+  @media (max-width: 760px) { .chat-grid { grid-template-columns: 1fr; } }
+  .ticket-item { background: #0f141e; border: 1px solid #253047; border-radius: 8px; padding: 10px; margin-bottom: 8px; cursor: pointer; }
+  .ticket-item.active { border-color: #38bdf8; background: #132033; }
+  .chat-box { background: #0f141e; border: 1px solid #253047; border-radius: 10px; padding: 14px; min-height: 280px; display: flex; flex-direction: column; justify-content: space-between; }
+  .msg-list { max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .msg-bubble { padding: 9px 12px; border-radius: 10px; max-width: 82%; font-size: 13px; line-height: 1.5; }
+  .msg-user { background: #0284c7; color: #fff; align-self: flex-end; }
+  .msg-admin { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; align-self: flex-start; }
+  .msg-meta { font-size: 11px; opacity: 0.75; margin-bottom: 3px; }
+  .demo-hint { font-size: 12px; color: #94a3b8; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">HYDRA HUB WALLET & SHOP <span style="font-size:12px; color:#94a3b8; font-weight:600;">(INTERACTIVE DEMO)</span></div>
+    <div class="nav">
+      <span class="chip on">● SERVER DEMO ONLINE</span>
+      <span class="chip">โค้ดทดลอง: SAVE20 / BONUS10</span>
+      <button class="copy-btn" onclick="resetDemoData()">รีเซ็ตเดโมทั้งหมด</button>
+    </div>
+  </div>
+
+  <div class="flash-bar">
+    <div>⚡ <strong>Flash Sale พิเศษ</strong> ลดสูงสุด <strong>15%</strong> สำหรับการทดลองซื้อคีย์ในหน้าเดโม</div>
+    <button class="copy-btn" onclick="switchTab('ticket')">ทดสอบเสียง Ticket</button>
+  </div>
+
+  <div class="status-bar">
+    <div>บัญชี: <strong id="barUser">-</strong> <span id="barUserId" style="color:#94a3b8; font-size:12px;"></span></div>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <span class="pill" id="barBal">฿0</span>
+      <button class="copy-btn" id="barLoginBtn" onclick="switchTab('account')">เข้าสู่ระบบ / บัญชี</button>
+      <button class="copy-btn" id="barLogoutBtn" onclick="logout()">ออกจากระบบ</button>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="shop" onclick="switchTab('shop')">🛒 ร้านค้าซื้อคีย์</button>
+    <button class="tab-btn" data-tab="topup" onclick="switchTab('topup')">💳 เติมเงิน</button>
+    <button class="tab-btn" data-tab="history" onclick="switchTab('history')">🔑 คีย์ของฉัน & ประวัติ</button>
+    <button class="tab-btn" data-tab="ticket" onclick="switchTab('ticket')">💬 ซัพพอร์ต / Ticket</button>
+    <button class="tab-btn" data-tab="account" onclick="switchTab('account')">👤 บัญชี & ลืมรหัส</button>
+  </div>
+
+  <!-- TAB 1: ร้านค้าซื้อคีย์ -->
+  <div class="tab-panel active" id="panel-shop">
+    <div class="box">
+      <h3 style="margin:0 0 12px;">เลือกแพ็กเกจ License Key</h3>
+      <div class="row" style="margin-bottom:14px;">
+        <div><label>โค้ดส่วนลดซื้อคีย์ (ลองพิมพ์ SAVE20)</label><input id="buyPromo" placeholder="เช่น SAVE20"></div>
+        <div style="display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap;">
+          <button class="copy-btn" onclick="previewBuyPromo()">ตรวจสอบส่วนลด</button>
+          <button class="copy-btn" onclick="switchTab('topup')">+ เติมเงิน</button>
+        </div>
+      </div>
+      <div id="buyPromoInfo" style="font-size:12px; color:#4ade80; margin-bottom:10px;"></div>
+      <div class="grid" id="planCardsGrid"></div>
+      <div class="mono" id="buyOut" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: เติมเงิน -->
+  <div class="tab-panel" id="panel-topup">
+    <div class="box" id="topupGuestBox">
+      <h3 style="margin:0 0 8px;">กรุณาเข้าสู่ระบบก่อนเติมเงิน</h3>
+      <button onclick="switchTab('account')">ไปที่แท็บบัญชี</button>
+    </div>
+
+    <div class="box" id="topupAuthBox" style="display:none;">
+      <h3 style="margin:0 0 10px;">เติมเงิน (THAI QR PAYMENT DEMO)</h3>
+      <div class="row">
+        <div><label>จำนวนเงิน (บาท)</label><input id="topupAmt" type="number" value="100" min="1"></div>
+        <div><label>โค้ดโบนัสเติมเงิน (ลองพิมพ์ BONUS10)</label><input id="topupPromo" placeholder="เช่น BONUS10"></div>
+        <div style="display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap;">
+          <button class="copy-btn" onclick="previewTopupPromo()">เช็กโบนัส</button>
+          <button onclick="createTopup()">สร้างรายการเติมเงิน</button>
+        </div>
+      </div>
+      <div id="topupPromoInfo" style="font-size:12px; color:#4ade80; margin-bottom:8px;"></div>
+
+      <div id="topupArea" style="display:none; margin-top:10px;">
+        <div class="qr-card">
+          <img id="qrImage" alt="Thai QR Payment">
+          <div class="qr-meta">
+            <div>รหัสรายการ: <strong id="topupIdText">-</strong></div>
+            <div>ยอดที่ต้องโอน: <strong style="color:#38bdf8;" id="topupAmtText">-</strong></div>
+            <div>โบนัสโค้ด: <strong style="color:#4ade80;" id="topupBonusText">฿0</strong></div>
+            <div>ชื่อบัญชี: <strong>ด.ช. ปวรวิช ล่ำแรง</strong></div>
+            <div>เลขที่บัญชี: <strong>0809396974</strong></div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <div><label>แจ้งเวลาโอน / เลขอ้างอิงสลิป</label><input id="slipRef" placeholder="เช่น โอน 19:30 หรือรหัสสลิป"></div>
+          <div style="display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap;">
+            <button class="green" onclick="submitSlip(false)">แจ้งโอนเงิน</button>
+            <button class="amber" onclick="submitSlip(true)">อนุมัติยอดเดโมทันที</button>
+          </div>
+        </div>
+      </div>
+      <div id="walletMsg" style="margin-top:10px; font-size:13px; color:#4ade80;"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: คีย์ของฉัน & ประวัติ -->
+  <div class="tab-panel" id="panel-history">
+    <div class="box" id="historyGuestBox">
+      <h3 style="margin:0 0 8px;">กรุณาเข้าสู่ระบบเพื่อดูคีย์และประวัติ</h3>
+      <button onclick="switchTab('account')">ไปที่แท็บบัญชี</button>
+    </div>
+
+    <div id="historyAuthBox" style="display:none;">
+      <div class="box">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <h3 style="margin:0;">คีย์ของฉัน & รีเซ็ต HWID (<span id="myKeyCount">0</span>)</h3>
+          <button class="copy-btn" onclick="renderAll()">รีเฟรช</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>License Key</th><th>แพ็กเกจ</th><th>สถานะ</th><th>หมดอายุ</th><th>Reset HWID</th></tr>
+            </thead>
+            <tbody id="myKeysBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="box">
+        <h3 style="margin:0 0 10px;">ประวัติการเติมเงิน (<span id="topupCount">0</span>)</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>รหัสรายการ</th><th>ยอดเงิน</th><th>แจ้งโอน</th><th>สถานะ</th><th>เวลา</th></tr>
+            </thead>
+            <tbody id="topupHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="box">
+        <h3 style="margin:0 0 10px;">ประวัติการซื้อ (<span id="orderCount">0</span>)</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>เลขที่บิล</th><th>แพ็กเกจ</th><th>ราคา</th><th>License Key</th><th>วันที่ซื้อ</th></tr>
+            </thead>
+            <tbody id="orderHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: ระบบตั๋วซัพพอร์ตบนเว็บ + ห้องข้อความ -->
+  <div class="tab-panel" id="panel-ticket">
+    <div class="box" id="ticketGuestBox">
+      <h3 style="margin:0 0 8px;">กรุณาเข้าสู่ระบบเพื่อเปิดตั๋วซัพพอร์ต</h3>
+      <button onclick="switchTab('account')">ไปที่แท็บบัญชี</button>
+    </div>
+
+    <div class="box" id="ticketAuthBox" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <h3 style="margin:0;">เปิดตั๋วแจ้งปัญหา / สอบถามแอดมิน</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="copy-btn" id="userTktSoundBtn" onclick="toggleTicketSound()">🔔 เสียงเตือน: เปิด</button>
+          <button class="copy-btn" onclick="simulateAdminReply()">💬 จำลองแอดมินตอบกลับ</button>
+          <button class="red" style="padding:6px 12px; font-size:12px;" onclick="clearMyTickets()">เคลียร์แชทของฉันทั้งหมด</button>
+        </div>
+      </div>
+      <div class="row">
+        <div><label>หัวข้อ</label><input id="tktSubject" placeholder="เช่น ขอความช่วยเหลือเรื่องคีย์หรือเติมเงิน"></div>
+        <div><label>รายละเอียด</label><input id="tktMessage" placeholder="พิมพ์ข้อความถึงแอดมิน..."></div>
+        <div style="display:flex; align-items:flex-end;"><button class="green" onclick="createTicket()">เปิดตั๋วใหม่</button></div>
+      </div>
+
+      <div class="chat-grid">
+        <div>
+          <div style="font-size:12px; color:#94a3b8; margin-bottom:8px;">รายการตั๋วของฉัน (<span id="tktCount">0</span>)</div>
+          <div id="tktList"></div>
+        </div>
+        <div class="chat-box" id="tktChatPanel"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: บัญชี / ผูกบัญชี / แนะนำเพื่อน / ลืมรหัสผ่าน -->
+  <div class="tab-panel" id="panel-account">
+    <div class="box" id="authBox">
+      <h3 style="margin:0 0 12px;">เข้าสู่ระบบ / สมัครสมาชิกเดโม</h3>
+      <div class="row">
+        <div><label>ชื่อผู้ใช้ (a-z, 0-9, _)</label><input id="uName" placeholder="เช่น friend01"></div>
+        <div><label>รหัสผ่าน (อย่างน้อย 8 ตัว)</label><input id="uPass" type="password" placeholder="********"></div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button onclick="loginDemo()">เข้าสู่ระบบ</button>
+        <button class="green" onclick="registerDemo()">สมัครสมาชิกใหม่</button>
+        <button class="copy-btn" onclick="quickFriendLogin()">ล็อกอินบัญชีตัวอย่าง (฿250)</button>
+      </div>
+      <div id="authMsg" style="margin-top:10px; font-size:13px; color:#f87171;"></div>
+    </div>
+
+    <div class="box" id="profileBox" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <div>บัญชี: <strong id="curUser">-</strong> (<span id="curUserId" style="color:#94a3b8; font-size:12px;">-</span>)</div>
+        <div>ยอดเงินคงเหลือ: <span class="pill" id="curBal">฿0</span></div>
+      </div>
+      <div class="ref-box">
+        <div><strong>ระบบแนะนำเพื่อน:</strong> รหัสเชิญของคุณคือ <span class="key-code" id="myRefCode">REF-HYDRA1</span> | ชวนสำเร็จ: <strong id="myRefCount">1</strong> คน | รายได้แนะนำ: <strong style="color:#4ade80;" id="myRefEarned">฿10</strong></div>
+        <div class="demo-hint">หน้านี้ทำงานในเบราว์เซอร์สำหรับให้เพื่อนทดลองเล่นฟีเจอร์กระเป๋าเงิน คูปองส่วนลด ซื้อคีย์ รีเซ็ต HWID และระบบตั๋วซัพพอร์ตพร้อมเสียงแจ้งเตือน</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'hydra_hub_demo_state_v1';
+const BASE_PRICES = { '1d': 19, '7d': 79, '30d': 299, 'lifetime': 699 };
+const FLASH_DISCOUNT_PCT = 15;
+
+function nowSec() { return Math.floor(Date.now() / 1000); }
+function formatTime(sec) {
+  if (!sec) return '-';
+  return new Date(Number(sec) * 1000).toLocaleString('th-TH');
+}
+function planLabel(plan) {
+  return { '1d': '1 วัน (1d)', '7d': '7 วัน (7d)', '30d': '30 วัน (30d)', 'lifetime': 'ถาวร (Lifetime)' }[plan] || plan;
+}
+function getEffectivePrice(plan) {
+  const base = BASE_PRICES[plan] || 0;
+  const eff = Math.max(1, Math.round((base * (100 - FLASH_DISCOUNT_PCT)) / 100));
+  return { base, eff };
+}
+
+function createInitialState() {
+  const t = nowSec();
+  return {
+    loggedIn: true,
+    soundEnabled: true,
+    activeTopupId: '',
+    selectedTicketId: 'TKT-DEMO01',
+    user: {
+      id: 'USR-DEMO01',
+      username: 'guest_tester',
+      balance: 250,
+      referralCode: 'REF-HYDRA1',
+      referralCount: 1,
+      referralEarned: 10
+    },
+    keys: [
+      {
+        key: 'HYDRA-7D-DEMO01-A1B2C3',
+        plan: '7d',
+        statusText: 'ใช้งานอยู่',
+        hwidBound: true,
+        expiresAtText: formatTime(t + 5 * 86400)
+      }
+    ],
+    topups: [
+      { id: 'TOP-DEMO01', amount: 250, bonus_amount: 0, slip_ref: 'โอนทดลองเริ่มต้น', status: 'APPROVED', created_at: t - 3600 }
+    ],
+    orders: [
+      { id: 'ORD-DEMO01', plan: '7d', price: 67, discount: 12, key: 'HYDRA-7D-DEMO01-A1B2C3', created_at: t - 3500 }
+    ],
+    tickets: [
+      {
+        id: 'TKT-DEMO01',
+        subject: 'ทดลองส่งข้อความหาแอดมิน',
+        status: 'ANSWERED',
+        created_at: t - 1800,
+        messages: [
+          { id: 'M1', sender: 'user', senderName: 'guest_tester', text: 'สวัสดีครับ ลองระบบตั๋วซัพพอร์ตครับ', created_at: t - 1800 },
+          { id: 'M2', sender: 'admin', senderName: 'Admin', text: 'สวัสดีครับ ทดลองพิมพ์ตอบกลับหรือกดปุ่มจำลองแอดมินตอบกลับได้เลยครับ', created_at: t - 1700 }
+        ]
+      }
+    ]
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      const init = createInitialState();
+      saveState(init);
+      return init;
+    }
+    return JSON.parse(raw);
+  } catch {
+    return createInitialState();
+  }
+}
+
+function saveState(st) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+}
+
+let state = loadState();
+
+function resetDemoData() {
+  if (!confirm('รีเซ็ตข้อมูลเดโมทั้งหมดกลับเป็นค่าเริ่มต้นใช่ไหม?')) return;
+  state = createInitialState();
+  saveState(state);
+  renderAll();
+}
+
+function playSound(kind = 'msg') {
+  if (!state.soundEnabled) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = kind === 'new' ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(kind === 'new' ? 780 : 660, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(kind === 'new' ? 1046 : 880, ctx.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.14, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.3);
+  } catch {}
+}
+
+function toggleTicketSound() {
+  state.soundEnabled = !state.soundEnabled;
+  saveState(state);
+  renderTicketSoundBtn();
+  if (state.soundEnabled) playSound('msg');
+}
+
+function renderTicketSoundBtn() {
+  const btn = document.getElementById('userTktSoundBtn');
+  if (btn) btn.textContent = state.soundEnabled ? '🔔 เสียงเตือน: เปิด' : '🔕 เสียงเตือน: ปิด';
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tab));
+}
+
+function makeQrSvg(label) {
+  const safe = String(label || 'THAI QR').replace(/[<>&"]/g, '');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="190" height="190" viewBox="0 0 190 190">
+    <rect width="190" height="190" rx="12" fill="#ffffff"/>
+    <rect x="14" y="14" width="162" height="162" rx="8" fill="none" stroke="#0f172a" stroke-width="3"/>
+    <text x="95" y="84" font-family="Segoe UI, Tahoma, sans-serif" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">THAI QR DEMO</text>
+    <text x="95" y="108" font-family="Segoe UI, Tahoma, sans-serif" font-size="11" fill="#334155" text-anchor="middle">${safe}</text>
+  </svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+function loginDemo() {
+  const u = (document.getElementById('uName').value || '').trim().toLowerCase();
+  const p = document.getElementById('uPass').value || '';
+  if (!u || p.length < 4) {
+    document.getElementById('authMsg').textContent = 'กรอกชื่อผู้ใช้และรหัสผ่านอย่างน้อย 4 ตัวอักษรครับ';
+    return;
+  }
+  state.loggedIn = true;
+  state.user.username = u;
+  document.getElementById('authMsg').textContent = '';
+  saveState(state);
+  renderAll();
+  switchTab('shop');
+}
+
+function registerDemo() {
+  const u = (document.getElementById('uName').value || '').trim().toLowerCase();
+  const p = document.getElementById('uPass').value || '';
+  if (!/^[a-z0-9_]{3,24}$/.test(u) || p.length < 6) {
+    document.getElementById('authMsg').textContent = 'ชื่อผู้ใช้ a-z, 0-9, _ (3+ ตัว) และรหัสผ่านอย่างน้อย 6 ตัวครับ';
+    return;
+  }
+  state.loggedIn = true;
+  state.user.username = u;
+  state.user.balance = 100;
+  document.getElementById('authMsg').textContent = '';
+  saveState(state);
+  renderAll();
+  switchTab('shop');
+}
+
+function quickFriendLogin() {
+  state.loggedIn = true;
+  state.user.username = 'friend_demo';
+  state.user.balance = Math.max(state.user.balance, 250);
+  document.getElementById('authMsg').textContent = '';
+  saveState(state);
+  renderAll();
+  switchTab('shop');
+}
+
+function logout() {
+  state.loggedIn = false;
+  saveState(state);
+  renderAll();
+}
+
+function previewBuyPromo() {
+  const code = (document.getElementById('buyPromo').value || '').trim().toUpperCase();
+  const el = document.getElementById('buyPromoInfo');
+  if (!code) { el.style.color = '#f87171'; el.textContent = 'กรอกโค้ดก่อนครับ (ลอง SAVE20)'; return; }
+  if (code === 'SAVE20') {
+    el.style.color = '#4ade80';
+    el.textContent = 'ใช้โค้ด SAVE20 ได้: ลดเพิ่มอีก ฿20 ต่อบิล (หลังหัก Flash Sale 15%)';
+  } else {
+    el.style.color = '#f87171';
+    el.textContent = 'ไม่พบโค้ดนี้ในเดโม (ลองใช้ SAVE20)';
+  }
+}
+
+function buyKey(plan) {
+  if (!state.loggedIn) { alert('กรุณาเข้าสู่ระบบก่อนครับ'); switchTab('account'); return; }
+  const { eff } = getEffectivePrice(plan);
+  const code = (document.getElementById('buyPromo').value || '').trim().toUpperCase();
+  let extraDisc = 0;
+  let applied = '';
+  if (code === 'SAVE20') {
+    extraDisc = Math.min(20, Math.max(0, eff - 1));
+    applied = 'SAVE20';
+  }
+  const finalPrice = Math.max(1, eff - extraDisc);
+  if (state.user.balance < finalPrice) {
+    const out = document.getElementById('buyOut');
+    out.style.display = 'block';
+    out.style.color = '#f87171';
+    out.textContent = `ยอดเงินไม่พอ (ต้องใช้ ฿${finalPrice}, คงเหลือ ฿${state.user.balance})`;
+    return;
+  }
+
+  state.user.balance = Math.round((state.user.balance - finalPrice) * 100) / 100;
+  const rand = Math.random().toString(16).slice(2, 8).toUpperCase();
+  const keyStr = `HYDRA-${plan.toUpperCase()}-${rand}-DEMO`;
+  const ordId = 'ORD-' + Math.random().toString(16).slice(2, 8).toUpperCase();
+  const daysMap = { '1d': 1, '7d': 7, '30d': 30, 'lifetime': 3650 };
+
+  state.keys.unshift({
+    key: keyStr,
+    plan,
+    statusText: 'พร้อมใช้',
+    hwidBound: false,
+    expiresAtText: plan === 'lifetime' ? 'ถาวร' : formatTime(nowSec() + (daysMap[plan] || 7) * 86400)
+  });
+  state.orders.unshift({
+    id: ordId,
+    plan,
+    price: finalPrice,
+    discount: (BASE_PRICES[plan] - eff) + extraDisc,
+    promo: applied,
+    key: keyStr,
+    created_at: nowSec()
+  });
+  saveState(state);
+
+  const out = document.getElementById('buyOut');
+  out.style.display = 'block';
+  out.style.color = '#4ade80';
+  out.textContent = `ซื้อสำเร็จ! บิล: ${ordId}
+License Key: ${keyStr}
+ราคาที่จ่าย: ฿${finalPrice}
+ยอดเงินคงเหลือ: ฿${state.user.balance}`;
+  renderAll();
+}
+
+function previewTopupPromo() {
+  const amt = Number(document.getElementById('topupAmt').value || 0);
+  const code = (document.getElementById('topupPromo').value || '').trim().toUpperCase();
+  const el = document.getElementById('topupPromoInfo');
+  if (amt < 1) { el.style.color = '#f87171'; el.textContent = 'ระบุยอดเติมเงินก่อนครับ'; return; }
+  if (code === 'BONUS10') {
+    const bonus = Math.round(amt * 0.1);
+    el.style.color = '#4ade80';
+    el.textContent = `ใช้โค้ด BONUS10 ได้: รับโบนัสเพิ่ม +฿${bonus} (รวมรับ ฿${amt + bonus})`;
+  } else {
+    el.style.color = '#f87171';
+    el.textContent = 'ไม่พบโค้ดโบนัสนี้ (ลองใช้ BONUS10)';
+  }
+}
+
+function createTopup() {
+  const amt = Number(document.getElementById('topupAmt').value || 0);
+  if (!Number.isFinite(amt) || amt < 1) return;
+  const code = (document.getElementById('topupPromo').value || '').trim().toUpperCase();
+  const bonus = code === 'BONUS10' ? Math.round(amt * 0.1) : 0;
+  const id = 'TOP-' + Math.random().toString(16).slice(2, 8).toUpperCase();
+  state.activeTopupId = id;
+  state.topups.unshift({
+    id, amount: amt, bonus_amount: bonus, slip_ref: '-', status: 'PENDING', created_at: nowSec()
+  });
+  saveState(state);
+
+  document.getElementById('topupArea').style.display = 'block';
+  document.getElementById('topupIdText').textContent = id;
+  document.getElementById('topupAmtText').textContent = '฿' + amt.toLocaleString();
+  document.getElementById('topupBonusText').textContent = '฿' + bonus.toLocaleString();
+  document.getElementById('qrImage').src = makeQrSvg(id + ' • ฿' + amt);
+  document.getElementById('walletMsg').textContent = '';
+  renderAll();
+}
+
+function submitSlip(autoApprove) {
+  const ref = (document.getElementById('slipRef').value || '').trim() || 'แจ้งโอนเดโม';
+  const item = state.topups.find(t => t.id === state.activeTopupId);
+  if (!item) return;
+  item.slip_ref = ref;
+  if (autoApprove && item.status !== 'APPROVED') {
+    item.status = 'APPROVED';
+    const credit = Number(item.amount) + Number(item.bonus_amount || 0);
+    state.user.balance = Math.round((state.user.balance + credit) * 100) / 100;
+    document.getElementById('walletMsg').style.color = '#4ade80';
+    document.getElementById('walletMsg').textContent = `อนุมัติยอด ฿${item.amount} (+โบนัส ฿${item.bonus_amount || 0}) เข้ากระเป๋าเรียบร้อยแล้ว!`;
+  } else if (item.status !== 'APPROVED') {
+    item.status = 'AWAITING_VERIFY';
+    document.getElementById('walletMsg').style.color = '#fcd34d';
+    document.getElementById('walletMsg').textContent = 'ส่งข้อมูลแจ้งโอนแล้ว (กดปุ่ม "อนุมัติยอดเดโมทันที" เพื่อทดลองรับเงินเข้ากระเป๋า)';
+  }
+  saveState(state);
+  renderAll();
+}
+
+function bindDemoHwid(keyStr) {
+  const k = state.keys.find(x => x.key === keyStr);
+  if (!k) return;
+  k.hwidBound = true;
+  k.statusText = 'ใช้งานอยู่';
+  saveState(state);
+  renderAll();
+}
+
+function resetDemoHwid(keyStr) {
+  const k = state.keys.find(x => x.key === keyStr);
+  if (!k) return;
+  k.hwidBound = false;
+  k.statusText = 'พร้อมใช้ (รีเซ็ต HWID แล้ว)';
+  saveState(state);
+  alert('รีเซ็ต HWID ของ ' + keyStr + ' เรียบร้อยแล้ว');
+  renderAll();
+}
+
+function createTicket() {
+  const subject = (document.getElementById('tktSubject').value || '').trim();
+  const message = (document.getElementById('tktMessage').value || '').trim();
+  if (!subject || !message) return alert('กรอกหัวข้อและข้อความก่อนครับ');
+  const id = 'TKT-' + Math.random().toString(16).slice(2, 7).toUpperCase();
+  const t = nowSec();
+  state.tickets.unshift({
+    id, subject, status: 'OPEN', created_at: t,
+    messages: [{ id: 'M-' + t, sender: 'user', senderName: state.user.username, text: message, created_at: t }]
+  });
+  state.selectedTicketId = id;
+  document.getElementById('tktSubject').value = '';
+  document.getElementById('tktMessage').value = '';
+  saveState(state);
+  playSound('new');
+  renderAll();
+}
+
+function sendTicketReply(id) {
+  const inp = document.getElementById('tktReplyInput');
+  const txt = ((inp && inp.value) || '').trim();
+  if (!txt) return;
+  const tkt = state.tickets.find(x => x.id === id);
+  if (!tkt) return;
+  tkt.messages.push({ id: 'M-' + nowSec(), sender: 'user', senderName: state.user.username, text: txt, created_at: nowSec() });
+  saveState(state);
+  renderAll();
+}
+
+function simulateAdminReply() {
+  const tkt = state.tickets.find(x => x.id === state.selectedTicketId) || state.tickets[0];
+  if (!tkt) return alert('สร้างตั๋วก่อนครับ');
+  state.selectedTicketId = tkt.id;
+  tkt.status = 'ANSWERED';
+  tkt.messages.push({
+    id: 'M-' + nowSec(),
+    sender: 'admin',
+    senderName: 'Admin',
+    text: 'แอดมินตอบกลับแล้วครับ (เดโมแจ้งเตือนเสียง)',
+    created_at: nowSec()
+  });
+  saveState(state);
+  playSound('msg');
+  renderAll();
+}
+
+function deleteMyTicket(id) {
+  if (!confirm('ลบแชทตั๋ว ' + id + ' ใช่ไหม?')) return;
+  state.tickets = state.tickets.filter(x => x.id !== id);
+  if (state.selectedTicketId === id) state.selectedTicketId = (state.tickets[0] && state.tickets[0].id) || '';
+  saveState(state);
+  renderAll();
+}
+
+function clearMyTickets() {
+  if (!confirm('เคลียร์แชทตั๋วทั้งหมดใช่ไหม?')) return;
+  state.tickets = [];
+  state.selectedTicketId = '';
+  saveState(state);
+  renderAll();
+}
+
+function renderPlanCards() {
+  const plans = [
+    ['1d', '1 วัน (1d)'],
+    ['7d', '7 วัน (7d)'],
+    ['30d', '30 วัน (30d)'],
+    ['lifetime', 'ถาวร (Lifetime)']
+  ];
+  document.getElementById('planCardsGrid').innerHTML = plans.map(([k, lbl]) => {
+    const { base, eff } = getEffectivePrice(k);
+    return `<div class="card">
+      <div>${lbl}</div>
+      <div class="price"><span class="strike">฿${base}</span> ฿${eff}</div>
+      <button class="green" onclick="buyKey('${k}')">ซื้อ ${lbl}</button>
+    </div>`;
+  }).join('');
+}
+
+function renderAll() {
+  renderPlanCards();
+  renderTicketSoundBtn();
+
+  const logged = state.loggedIn;
+  document.getElementById('barUser').textContent = logged ? state.user.username : 'ยังไม่ได้เข้าสู่ระบบ';
+  document.getElementById('barUserId').textContent = logged ? '(' + state.user.id + ')' : '';
+  document.getElementById('barBal').textContent = '฿' + Number(logged ? state.user.balance : 0).toLocaleString();
+  document.getElementById('barLoginBtn').style.display = logged ? 'none' : 'inline-block';
+  document.getElementById('barLogoutBtn').style.display = logged ? 'inline-block' : 'none';
+
+  document.getElementById('topupGuestBox').style.display = logged ? 'none' : 'block';
+  document.getElementById('topupAuthBox').style.display = logged ? 'block' : 'none';
+  document.getElementById('historyGuestBox').style.display = logged ? 'none' : 'block';
+  document.getElementById('historyAuthBox').style.display = logged ? 'block' : 'none';
+  document.getElementById('ticketGuestBox').style.display = logged ? 'none' : 'block';
+  document.getElementById('ticketAuthBox').style.display = logged ? 'block' : 'none';
+  document.getElementById('authBox').style.display = logged ? 'none' : 'block';
+  document.getElementById('profileBox').style.display = logged ? 'block' : 'none';
+
+  if (logged) {
+    document.getElementById('curUser').textContent = state.user.username;
+    document.getElementById('curUserId').textContent = state.user.id;
+    document.getElementById('curBal').textContent = '฿' + Number(state.user.balance).toLocaleString();
+    document.getElementById('myRefCode').textContent = state.user.referralCode;
+    document.getElementById('myRefCount').textContent = state.user.referralCount;
+    document.getElementById('myRefEarned').textContent = '฿' + state.user.referralEarned;
+  }
+
+  document.getElementById('myKeyCount').textContent = state.keys.length;
+  document.getElementById('myKeysBody').innerHTML = state.keys.length ? state.keys.map(k => `<tr>
+    <td><span class="key-code">${k.key}</span> <button class="copy-btn" onclick="navigator.clipboard.writeText('${k.key}');alert('คัดลอกแล้ว: ${k.key}')">คัดลอก</button></td>
+    <td>${planLabel(k.plan)}</td>
+    <td>${k.statusText}</td>
+    <td>${k.expiresAtText}</td>
+    <td>${k.hwidBound
+      ? `<button class="amber" style="padding:5px 10px;font-size:12px;" onclick="resetDemoHwid('${k.key}')">Reset HWID</button>`
+      : `<button class="copy-btn" onclick="bindDemoHwid('${k.key}')">จำลองผูกเครื่อง</button>`}</td>
+  </tr>`).join('') : '<tr><td colspan="5" style="color:#94a3b8;">ยังไม่มีคีย์ในบัญชี</td></tr>';
+
+  document.getElementById('topupCount').textContent = state.topups.length;
+  document.getElementById('topupHistoryBody').innerHTML = state.topups.length ? state.topups.map(t => {
+    const cls = t.status === 'APPROVED' ? 'st-approved' : (t.status === 'AWAITING_VERIFY' ? 'st-await' : 'st-pending');
+    const stTxt = t.status === 'APPROVED' ? 'อนุมัติแล้ว' : (t.status === 'AWAITING_VERIFY' ? 'รอตรวจสอบ' : 'รอแจ้งโอน');
+    return `<tr>
+      <td>${t.id}</td>
+      <td>฿${t.amount}${t.bonus_amount ? ' <span style="color:#4ade80;">(+฿' + t.bonus_amount + ')</span>' : ''}</td>
+      <td>${t.slip_ref}</td>
+      <td><span class="badge ${cls}">${stTxt}</span></td>
+      <td>${formatTime(t.created_at)}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="5" style="color:#94a3b8;">ยังไม่มีประวัติการเติมเงิน</td></tr>';
+
+  document.getElementById('orderCount').textContent = state.orders.length;
+  document.getElementById('orderHistoryBody').innerHTML = state.orders.length ? state.orders.map(o => `<tr>
+    <td>${o.id}</td>
+    <td>${planLabel(o.plan)}</td>
+    <td>฿${o.price}</td>
+    <td><span class="key-code">${o.key}</span></td>
+    <td>${formatTime(o.created_at)}</td>
+  </tr>`).join('') : '<tr><td colspan="5" style="color:#94a3b8;">ยังไม่มีประวัติการซื้อ</td></tr>';
+
+  document.getElementById('tktCount').textContent = state.tickets.length;
+  const listEl = document.getElementById('tktList');
+  const panelEl = document.getElementById('tktChatPanel');
+  if (!state.tickets.length) {
+    listEl.innerHTML = '<div style="color:#94a3b8; font-size:12px;">ยังไม่มีตั๋วซัพพอร์ต</div>';
+    panelEl.innerHTML = '<div style="color:#94a3b8; font-size:13px;">เปิดตั๋วใหม่ด้านบนเพื่อเริ่มทดลองแชทและเสียงแจ้งเตือน</div>';
+    return;
+  }
+  if (!state.selectedTicketId || !state.tickets.some(x => x.id === state.selectedTicketId)) {
+    state.selectedTicketId = state.tickets[0].id;
+  }
+  listEl.innerHTML = state.tickets.map(t => `<div class="ticket-item ${t.id === state.selectedTicketId ? 'active' : ''}" onclick="state.selectedTicketId='${t.id}';saveState(state);renderAll();">
+    <div style="font-weight:700; font-size:13px;">${t.subject}</div>
+    <div style="font-size:11px; color:#94a3b8; margin-top:3px;">${t.id} • ${t.status}</div>
+  </div>`).join('');
+
+  const curTkt = state.tickets.find(x => x.id === state.selectedTicketId);
+  if (curTkt) {
+    panelEl.innerHTML = `<div>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-bottom:8px; border-bottom:1px solid #253047; margin-bottom:10px;">
+        <div><strong>${curTkt.subject}</strong> <span style="font-size:11px; color:#94a3b8;">(${curTkt.id} • ${curTkt.status})</span></div>
+        <button class="red" style="padding:5px 10px; font-size:12px;" onclick="deleteMyTicket('${curTkt.id}')">ลบแชทนี้</button>
+      </div>
+      <div class="msg-list">${curTkt.messages.map(m => `<div class="msg-bubble ${m.sender === 'admin' ? 'msg-admin' : 'msg-user'}">
+        <div class="msg-meta">${m.sender === 'admin' ? 'แอดมิน' : m.senderName} • ${formatTime(m.created_at)}</div>
+        <div>${m.text}</div>
+      </div>`).join('')}</div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <input id="tktReplyInput" placeholder="พิมพ์ข้อความตอบกลับ..." onkeydown="if(event.key==='Enter')sendTicketReply('${curTkt.id}')">
+      <button onclick="sendTicketReply('${curTkt.id}')">ส่ง</button>
+    </div>`;
+  }
+}
+
+renderAll();
+</script>
+</body>
+</html>
